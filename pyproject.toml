@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nometria"
+version = "0.1.0"
+description = "Python SDK for the Nometria deployment platform. Deploy, manage, and monitor apps from Python."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [{ name = "Nometria", email = "hello@nometria.com" }]
+keywords = ["nometria", "deploy", "cloud", "hosting", "ai-agents", "deployment", "paas"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: System :: Systems Administration",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://nometria.com"
+Documentation = "https://docs.nometria.com"
+Repository = "https://github.com/nometria/python-sdk"
+Issues = "https://github.com/nometria/python-sdk/issues"
+Changelog = "https://github.com/nometria/python-sdk/releases"
