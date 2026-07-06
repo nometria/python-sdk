@@ -6,7 +6,7 @@ import unittest
 # Add src to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from nometria import NometriaClient, __version__
+from nometria import NometriaClient, __version__, build_tools, tool_manifest, TOOLSPECS
 from nometria.client import NometriaError
 
 
@@ -72,10 +72,48 @@ class TestNometriaSDK(unittest.TestCase):
             self.assertTrue(hasattr(client, method), f"Missing method: {method}")
             self.assertTrue(callable(getattr(client, method)), f"{method} should be callable")
 
+    def test_deploy_and_wait_exists(self):
+        client = NometriaClient("key")
+        self.assertTrue(callable(getattr(client, "deploy_and_wait")))
+
     def test_nometria_error_has_status(self):
         err = NometriaError("test error", status=404)
         self.assertEqual(err.status, 404)
         self.assertEqual(str(err), "test error")
+
+
+class TestAgentToolkit(unittest.TestCase):
+
+    def test_build_tools_binds_all(self):
+        client = NometriaClient("key")
+        tools = build_tools(client)
+        self.assertIn("deploy", tools)
+        self.assertIn("list_apps", tools)
+        self.assertTrue(callable(tools["deploy"]))
+
+    def test_read_only_excludes_writes(self):
+        client = NometriaClient("key")
+        tools = build_tools(client, include_write=False)
+        self.assertIn("app_status", tools)
+        self.assertNotIn("deploy", tools)
+        self.assertNotIn("terminate", tools)
+
+    def test_only_whitelist(self):
+        client = NometriaClient("key")
+        tools = build_tools(client, only=["list_apps", "logs"])
+        self.assertEqual(set(tools), {"list_apps", "logs"})
+
+    def test_manifest_is_json_serializable(self):
+        import json
+        manifest = tool_manifest()
+        self.assertEqual(len(manifest), len(TOOLSPECS))
+        json.dumps(manifest)  # must not raise
+        self.assertIn("parameters", manifest[0])
+
+    def test_every_spec_maps_to_a_client_method(self):
+        client = NometriaClient("key")
+        for spec in TOOLSPECS:
+            self.assertTrue(hasattr(client, spec.method), f"Missing: {spec.method}")
 
 
 if __name__ == "__main__":

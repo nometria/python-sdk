@@ -44,15 +44,33 @@ Set `NOMETRIA_API_KEY` to skip passing the key:
 export NOMETRIA_API_KEY=nometria_sk_...
 ```
 
-## For AI Agents
+## Deploy and wait
 
-Works with LangChain, CrewAI, AutoGen, and any Python-based agent framework:
+Block until an app is live — ideal for CI gates:
 
 ```python
-from nometria import NometriaClient
+status = client.deploy_and_wait("my-app", timeout=300)
+print(status["state"])  # "running"
+```
 
-client = NometriaClient()  # reads from NOMETRIA_API_KEY env var
-client.deploy("my-app")
+## For AI Agents
+
+Works with LangChain, CrewAI, AutoGen, and any Python-based agent framework.
+The `nometria.agent` toolkit turns every SDK method into framework-agnostic
+tools from a single registry, so your agent's tool surface never drifts:
+
+```python
+from nometria import NometriaClient, build_tools, tool_manifest
+
+client = NometriaClient()              # reads from NOMETRIA_API_KEY env var
+tools = build_tools(client)            # {name: callable}
+tools["deploy"](app_id="my-app")
+
+# Read-only tools for an untrusted agent:
+safe = build_tools(client, include_write=False)
+
+# JSON schema for function-calling models:
+schema = tool_manifest()
 ```
 
 ## Docs

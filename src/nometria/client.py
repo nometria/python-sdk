@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Any
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
@@ -78,6 +79,33 @@ class NometriaClient:
     def deploy_new(self, migration_id: str) -> dict:
         """Deploy a new production instance."""
         return self._request("/deployToAws", {"migration_id": migration_id})
+
+    def deploy_and_wait(
+        self,
+        app_id: str,
+        timeout: float = 300.0,
+        interval: float = 5.0,
+    ) -> dict:
+        """Resync an app, then poll status until it leaves the deploying state.
+
+        Returns the final status dict (state == "running" on success). Raises
+        ``NometriaError`` if the deploy ends in a failed state or the timeout is
+        reached. Handy for CI gates and agents that must block on a live app.
+        """
+        self.deploy(app_id=app_id)
+        deadline = time.time() + timeout
+        last: dict = {}
+        while time.time() < deadline:
+            last = self.status(app_id=app_id)
+            state = str(last.get("state", "")).lower()
+            if state in ("running", "live", "ready"):
+                return last
+            if state in ("failed", "error", "stopped"):
+                raise NometriaError(f"Deploy ended in state '{state}'", status=0)
+            time.sleep(interval)
+        raise NometriaError(
+            f"Timed out after {timeout:.0f}s waiting for '{app_id}' (last state: {last.get('state')})"
+        )
 
     def preview(self, migration_id: str) -> dict:
         """Create a staging preview (free, ~2 hours)."""
